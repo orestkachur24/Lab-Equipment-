@@ -9,7 +9,7 @@ import sqlite3
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 TRANSITIONS = {
@@ -187,11 +187,16 @@ def create_request(
             (student_id, item_id, start, end, purpose),
         )
         request_id = cursor.lastrowid
-        connection.execute(
+        outbox_cursor = connection.execute(
             "INSERT INTO outbox(recipient, subject, created_at, sent_at) "
-            "VALUES (?, ?, CURRENT_TIMESTAMP, CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)",
-            (item["assistant_email"], f"Equipment loan request #{request_id}", int(email_available)),
+            "VALUES (?, ?, CURRENT_TIMESTAMP, NULL)",
+            (item["assistant_email"], f"Equipment loan request #{request_id}"),
         )
+        if email_available:
+            connection.execute(
+                "UPDATE outbox SET sent_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (outbox_cursor.lastrowid,),
+            )
         row = connection.execute(
             "SELECT * FROM loan_requests WHERE request_id = ?", (request_id,)
         ).fetchone()
@@ -269,6 +274,25 @@ def equipment_list(connection: sqlite3.Connection) -> list[dict]:
     ]
 
 
+def equipment_availability(
+    connection: sqlite3.Connection, item_id: int, start: str, end: str
+) -> dict:
+    start, end = _parse_period({"requested_from": start, "requested_until": end})
+    row = connection.execute(
+        "SELECT equipment_items.item_id, equipment_items.name, equipment_items.description, "
+        "equipment_categories.name AS category, lab_assistants.name AS responsible_assistant "
+        "FROM equipment_items "
+        "JOIN equipment_categories USING (category_id) "
+        "JOIN lab_assistants USING (lab_assistant_id) WHERE equipment_items.item_id = ?",
+        (item_id,),
+    ).fetchone()
+    if row is None:
+        raise LoanError("Equipment item was not found", 404)
+    result = {key: row[key] for key in row.keys()}
+    result["available"] = _item_is_available(connection, item_id, start, end)
+    return result
+
+
 class ApiHandler(BaseHTTPRequestHandler):
     connection: sqlite3.Connection
     email_available = True
@@ -294,7 +318,22 @@ class ApiHandler(BaseHTTPRequestHandler):
             raise LoanError("Malformed JSON body", 400) from exc
 
     def do_GET(self) -> None:
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
+        availability_match = re.fullmatch(r"/equipment/(\d+)/availability", path)
+        if availability_match:
+            query = parse_qs(parsed.query)
+            try:
+                result = equipment_availability(
+                    self.connection,
+                    int(availability_match.group(1)),
+                    query.get("from", [""])[0],
+                    query.get("until", [""])[0],
+                )
+                self._send_json(200, result)
+            except LoanError as exc:
+                self._send_json(exc.status, {"error": str(exc)})
+            return
         if path == "/equipment":
             self._send_json(200, equipment_list(self.connection))
             return

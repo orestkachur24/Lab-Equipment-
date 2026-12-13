@@ -4,6 +4,7 @@ import unittest
 from src.app import (
     LoanError,
     create_request,
+    equipment_availability,
     equipment_list,
     initialize_database,
     retry_pending_notifications,
@@ -53,6 +54,18 @@ class LoanRequestTests(unittest.TestCase):
         self.assertEqual(item["category"], "Electronics")
         self.assertEqual(item["responsible_assistant"], "Demo Lab Assistant")
 
+    def test_availability_is_shown_for_the_requested_period(self):
+        request = self.request()
+        transition_request(self.connection, request["request_id"], "approve")
+        overlapping = equipment_availability(
+            self.connection, 1, "2027-01-13", "2027-01-15"
+        )
+        adjacent = equipment_availability(
+            self.connection, 1, "2027-01-14", "2027-01-16"
+        )
+        self.assertFalse(overlapping["available"])
+        self.assertTrue(adjacent["available"])
+
     def test_only_one_active_request_for_same_student_and_item(self):
         self.request()
         with self.assertRaisesRegex(LoanError, "active request"):
@@ -70,6 +83,13 @@ class LoanRequestTests(unittest.TestCase):
         transition_request(self.connection, request["request_id"], "cancel")
         with self.assertRaisesRegex(LoanError, "not allowed"):
             transition_request(self.connection, request["request_id"], "approve")
+
+    def test_repeated_approval_is_ignored(self):
+        request = self.request()
+        first = transition_request(self.connection, request["request_id"], "approve")
+        second = transition_request(self.connection, request["request_id"], "approve")
+        self.assertEqual(first["status"], "Approved")
+        self.assertEqual(second["status"], "Approved")
 
     def test_unavailable_email_is_queued_and_can_be_retried(self):
         self.request(email=False)

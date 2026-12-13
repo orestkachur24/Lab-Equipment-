@@ -26,8 +26,8 @@ This project was drafted with an AI assistant in this chat. The student should r
 |---|---|
 | **Tool** | OpenAI ChatGPT (Codex) |
 | **What I asked** | Derive a sequence diagram and LoanRequest state machine from the request scenario and business rules. |
-| **What I accepted** | The request and notification flow, the guarded approval, and the state-event table. I checked that each listed event has a defined outcome in every state. |
-| **What I rejected, and why** | I did not add Overdue as a loan-request state; it can be derived from the due date and does not change the request's return lifecycle in this project. |
+| **What I accepted** | The sequence messages for the seven UC1 steps, the guarded approval, and the state-event table. I checked that each listed API event has a defined outcome in every state. |
+| **What I rejected, and why** | I did not add Overdue as a loan-request state; it can be derived from the requested-until date and does not change the request's return lifecycle in this project. |
 
 ## Lab 4 — 2026-12-13
 

@@ -19,6 +19,18 @@ python3 src/app.py
 
 The server listens on `http://127.0.0.1:8000`. It creates `equipment-loans.sqlite3` in the current directory and seeds a demo student, lab assistant, category, and equipment item if the database is empty.
 
+Browse equipment by category:
+
+```bash
+curl http://127.0.0.1:8000/equipment
+```
+
+Show an item's availability for a period:
+
+```bash
+curl 'http://127.0.0.1:8000/equipment/1/availability?from=2027-01-12&until=2027-01-14'
+```
+
 Create a request:
 
 ```bash
@@ -68,10 +80,11 @@ def _next_status(current, event):
 | # | In the models | In the code | Verdict | Decision |
 |---|---|---|---|---|
 | 1 | UC1 stores a request as Requested after checks. | `create_request` validates the student, period, duplicate active request, and item before inserting a Requested row. | Convergence | Keep the API checks aligned with BR-1 and BR-2. |
-| 2 | Student submits requests; LabAssistant maintains EquipmentItems; EquipmentCategory groups EquipmentItems. | `loan_requests.student_id` and `equipment_items.lab_assistant_id` / `category_id` store these associations. | Convergence | Keep each foreign key on the many side of its association. |
-| 3 | LoanRequest follows Requested, Approved, Rejected, Issued, Returned, and Cancelled transitions. | `_next_status` is the only function that selects a target state; `transition_request` checks approval guards. | Convergence | Keep state changes behind the transition function. |
-| 4 | Approval requires an eligible student and an available item. | The approval transaction rechecks eligibility and overlap with Approved or Issued requests. | Convergence | Recheck at approval because availability may change after submission. |
-| 5 | The architecture includes a University E-mail Service. | The code simulates delivery and stores unsent e-mails in a SQLite outbox. | Divergence | Accept for this lab: no university e-mail credentials are available; the adapter makes success and retry behavior observable without sending real mail. |
-| 6 | The models assume a signed-in student or assistant. | The local demo API uses seeded IDs and does not implement university authentication or role checks. | Absence | Accept for this lab: authentication is the UC1 precondition and is outside the single-use-case implementation scope. |
+| 2 | UC1 steps 1–2 show categorized equipment and availability for a period. | `GET /equipment` lists categorized items; `GET /equipment/{item_id}/availability` returns item details and availability. | Convergence | Keep availability read-only and recheck it at submission. |
+| 3 | Student submits requests; LabAssistant maintains EquipmentItems; EquipmentCategory groups EquipmentItems. | `loan_requests.student_id` and `equipment_items.lab_assistant_id` / `category_id` store these associations. | Convergence | Keep each foreign key on the many side of its association. |
+| 4 | LoanRequest follows Requested, Approved, Rejected, Issued, Returned, and Cancelled transitions. | `_next_status` is the only function that selects a target state; `transition_request` checks approval guards. | Convergence | Keep state changes behind the transition function. |
+| 5 | Approval requires an eligible student and an available item. | The approval transaction rechecks eligibility and overlap with Approved or Issued requests. | Convergence | Recheck at approval because availability may change after submission. |
+| 6 | The architecture includes a University E-mail Service. | The code simulates delivery and stores unsent e-mails in a SQLite outbox. | Divergence | Accept for this lab: no university e-mail credentials are available; the adapter makes success and retry behavior observable without sending real mail. |
+| 7 | The models assume a signed-in student or assistant. | The local demo API uses seeded IDs and does not implement university authentication or role checks. | Absence | Accept for this lab: authentication is the UC1 precondition and is outside the single-use-case implementation scope. |
 
 **What the comparison showed.** The data model, request checks, and lifecycle agree across the diagrams and implementation. Approval checks availability again, so a request that was valid when submitted cannot reserve an item that has since been approved for another student. E-mail delivery and university sign-in remain simulated or out of scope, as recorded above.
