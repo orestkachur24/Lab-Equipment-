@@ -1,0 +1,48 @@
+# AI log
+
+This project was drafted with an AI assistant in this chat. The student should review every model and implementation decision before submission.
+
+## Lab 1 — 2026-12-13
+
+| | |
+|---|---|
+| **Tool** | OpenAI ChatGPT (Codex) |
+| **What I asked** | Read the Lab 1 brief and complete the starter files for a system chosen from the instructor's list. |
+| **What I accepted** | The equipment-loan topic, the student and lab-assistant roles, the request flow, and the availability and eligibility rules. I compared the diagram and specification with the Lab 1 checklist supplied in the assignment. |
+| **What I rejected, and why** | I did not reuse the instructor's TopicBoard worked example because this project is about borrowing equipment. The student should confirm that the eligibility and notification rules match the course expectations before submitting. |
+
+## Lab 2 — 2026-12-13
+
+| | |
+|---|---|
+| **Tool** | OpenAI ChatGPT (Codex) |
+| **What I asked** | Derive the class diagram and ERD from the Lab 1 equipment-loan requirements. |
+| **What I accepted** | Student, EquipmentItem, and LoanRequest with one-to-many associations and foreign keys on the request table. I checked each association against its sentence in the model mapping. |
+| **What I rejected, and why** | I kept e-mail delivery out of the domain class diagram because it is an external service, not a loan-domain entity. |
+
+## Lab 3 — 2026-12-13
+
+| | |
+|---|---|
+| **Tool** | OpenAI ChatGPT (Codex) |
+| **What I asked** | Derive a sequence diagram and LoanRequest state machine from the request scenario and business rules. |
+| **What I accepted** | The request and notification flow, the guarded approval, and the state-event table. I checked that each listed event has a defined outcome in every state. |
+| **What I rejected, and why** | I did not add Overdue as a loan-request state; it can be derived from the due date and does not change the request's return lifecycle in this project. |
+
+## Lab 4 — 2026-12-13
+
+| | |
+|---|---|
+| **Tool** | OpenAI ChatGPT (Codex) |
+| **What I asked** | Adapt the C4 context and container model and write an architecture decision record for the availability rule. |
+| **What I accepted** | The browser, API, database, and university e-mail boundary, plus the decision to check availability in the API during approval. |
+| **What I rejected, and why** | I rejected checking availability only in the browser because stale browser data could allow conflicting approvals. |
+
+## Lab 5 — 2026-12-13
+
+| | |
+|---|---|
+| **Tool** | OpenAI ChatGPT (Codex) |
+| **What I asked** | Implement the main request use case and compare the code with the models. |
+| **What I accepted** | The SQLite-backed request flow, transactional approval guard, centralized state-transition function, and automated checks. I ran the checks and reviewed their results. |
+| **What I rejected, and why** | I did not send real e-mail because no university mail credentials are part of the project; the local adapter simulates delivery and the retry queue. |

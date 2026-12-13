@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="490" viewBox="0 0 980 490" role="img" aria-labelledby="title desc">
+  <title id="title">University Equipment Loan System context view</title>
+  <desc id="desc">Students and lab assistants use the University Equipment Loan System, which sends notifications through the university e-mail service.</desc>
+  <defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#17324d}.box{rx:12;stroke-width:2}.person{fill:#08427b;stroke:#07345e}.sys{fill:#1168bd;stroke:#0b4e91}.ext{fill:#8a8a8a;stroke:#666}.name{fill:white;font-size:19px;font-weight:700;text-anchor:middle}.desc{fill:white;font-size:14px;text-anchor:middle}.label{font-size:14px;text-anchor:middle}.line{stroke:#526b82;stroke-width:2;fill:none;marker-end:url(#arrow)}</style><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8z" fill="#526b82"/></marker></defs>
+  <rect x="45" y="85" width="225" height="105" class="box person"/><text x="157" y="125" class="name">Student</text><text x="157" y="153" class="desc">Finds and requests equipment</text>
+  <rect x="45" y="285" width="225" height="105" class="box person"/><text x="157" y="325" class="name">Lab Assistant</text><text x="157" y="353" class="desc">Reviews requests; records returns</text>
+  <rect x="360" y="155" width="300" height="165" class="box sys"/><text x="510" y="213" class="name">University Equipment</text><text x="510" y="239" class="name">Loan System</text><text x="510" y="277" class="desc">Manages equipment loan requests</text>
+  <rect x="735" y="185" width="210" height="105" class="box ext"/><text x="840" y="225" class="name">University E-mail</text><text x="840" y="251" class="name">Service</text>
+  <path d="M270 138L360 205" class="line"/><text x="315" y="158" class="label">Browses and requests</text>
+  <path d="M270 337L360 272" class="line"/><text x="315" y="322" class="label">Reviews and records returns</text>
+  <path d="M660 238L735 238" class="line"/><text x="697" y="222" class="label">Sends notifications</text>
+</svg>

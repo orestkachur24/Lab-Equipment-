@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="620" viewBox="0 0 1140 620" role="img" aria-labelledby="title desc">
+  <title id="title">University Equipment Loan System use case diagram</title>
+  <desc id="desc">Students view availability and request equipment. Lab assistants review loan requests and record equipment returns. The system uses the university e-mail service for request and review notifications.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#18324b}.actor{font-size:16px;font-weight:600;text-anchor:middle}.system{font-size:21px;font-weight:700}.case{fill:#f5f9ff;stroke:#2863a5;stroke-width:2}.caseText{font-size:16px;text-anchor:middle}.boundary{fill:#fbfdff;stroke:#70849a;stroke-width:2}.line{fill:none;stroke:#526b82;stroke-width:2}.person{fill:none;stroke:#18324b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect x="230" y="48" width="700" height="525" rx="14" class="boundary"/>
+  <text x="260" y="84" class="system">University Equipment Loan System</text>
+  <path d="M107 190 L323 205 M107 208 L323 383 M107 414 L617 205 M107 432 L617 383" class="line"/>
+  <path d="M538 205 L1011 192 M818 205 L1011 201" class="line"/>
+  <ellipse cx="430" cy="205" rx="108" ry="43" class="case"/>
+  <text x="430" y="211" class="caseText">Request Equipment</text>
+  <ellipse cx="430" cy="383" rx="120" ry="43" class="case"/>
+  <text x="430" y="389" class="caseText">View Equipment Availability</text>
+  <ellipse cx="710" cy="205" rx="108" ry="43" class="case"/>
+  <text x="710" y="211" class="caseText">Review Loan Request</text>
+  <ellipse cx="710" cy="383" rx="108" ry="43" class="case"/>
+  <text x="710" y="389" class="caseText">Record Equipment Return</text>
+  <g transform="translate(90 160)" class="person"><circle cx="0" cy="0" r="13"/><path d="M0 13v53M-24 34h48M0 66l-21 30M0 66l21 30"/></g>
+  <text x="90" y="285" class="actor">Student</text>
+  <g transform="translate(90 375)" class="person"><circle cx="0" cy="0" r="13"/><path d="M0 13v53M-24 34h48M0 66l-21 30M0 66l21 30"/></g>
+  <text x="90" y="500" class="actor">Lab Assistant</text>
+  <g transform="translate(1035 158)" class="person"><circle cx="0" cy="0" r="13"/><path d="M0 13v53M-24 34h48M0 66l-21 30M0 66l21 30"/></g>
+  <text x="1035" y="283" class="actor">University E-mail</text><text x="1035" y="304" class="actor">Service «system»</text>
+</svg>

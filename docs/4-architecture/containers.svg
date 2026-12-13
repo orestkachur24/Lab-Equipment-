@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="500" viewBox="0 0 1180 500" role="img" aria-labelledby="title desc">
+  <title id="title">University Equipment Loan System container view</title>
+  <desc id="desc">Students and lab assistants use a browser web app. It calls a Python API, which stores loan information in SQLite and sends notifications through the university e-mail service.</desc>
+  <defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#17324d}.box{rx:12;stroke-width:2}.person{fill:#08427b;stroke:#07345e}.system{fill:#1168bd;stroke:#0b4e91}.container{fill:#438dd5;stroke:#286da9}.db{fill:#438dd5;stroke:#286da9}.ext{fill:#8a8a8a;stroke:#666}.name{fill:white;font-size:17px;font-weight:700;text-anchor:middle}.kind{fill:white;font-size:12px;text-anchor:middle}.desc{fill:white;font-size:13px;text-anchor:middle}.label{font-size:13px;text-anchor:middle}.line{stroke:#526b82;stroke-width:2;fill:none;marker-end:url(#arrow)}</style><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8z" fill="#526b82"/></marker></defs>
+  <rect x="245" y="42" width="680" height="410" rx="18" fill="#f6faff" stroke="#7d91a5" stroke-width="2"/><text x="270" y="75" class="name" fill="#17324d" text-anchor="start">University Equipment Loan System</text>
+  <rect x="25" y="120" width="175" height="95" class="box person"/><text x="112" y="158" class="name">Student</text><text x="112" y="184" class="desc">Requests equipment</text>
+  <rect x="25" y="295" width="175" height="95" class="box person"/><text x="112" y="333" class="name">Lab Assistant</text><text x="112" y="359" class="desc">Reviews and returns</text>
+  <rect x="290" y="155" width="180" height="170" class="box container"/><text x="380" y="205" class="name">Web App</text><text x="380" y="231" class="kind">[Browser]</text><text x="380" y="270" class="desc">Equipment search,</text><text x="380" y="290" class="desc">requests, and review</text>
+  <rect x="520" y="155" width="180" height="170" class="box container"/><text x="610" y="205" class="name">API</text><text x="610" y="231" class="kind">[Python / HTTP JSON]</text><text x="610" y="270" class="desc">Loan rules and state</text><text x="610" y="290" class="desc">transitions</text>
+  <rect x="750" y="155" width="145" height="170" class="box db"/><text x="822" y="205" class="name">Database</text><text x="822" y="231" class="kind">[SQLite]</text><text x="822" y="270" class="desc">Students, items,</text><text x="822" y="290" class="desc">requests, outbox</text>
+  <rect x="975" y="190" width="185" height="105" class="box ext"/><text x="1067" y="229" class="name">University E-mail</text><text x="1067" y="253" class="name">Service</text>
+  <path d="M200 165L290 220" class="line"/><text x="245" y="174" class="label">Uses</text>
+  <path d="M200 343L290 270" class="line"/><text x="245" y="325" class="label">Uses</text>
+  <path d="M470 240L520 240" class="line"/><text x="495" y="224" class="label">JSON/HTTP</text>
+  <path d="M700 240L750 240" class="line"/><text x="725" y="224" class="label">SQL</text>
+  <path d="M700 295L975 265" class="line"/><text x="840" y="300" class="label">HTTPS notifications</text>
+</svg>
