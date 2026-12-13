@@ -4,6 +4,7 @@ import unittest
 from src.app import (
     LoanError,
     create_request,
+    equipment_list,
     initialize_database,
     retry_pending_notifications,
     transition_request,
@@ -15,7 +16,8 @@ class LoanRequestTests(unittest.TestCase):
         self.connection = sqlite3.connect(":memory:")
         initialize_database(self.connection, seed=True)
         self.connection.execute(
-            "INSERT INTO students(student_id, name, eligible) VALUES (2, 'Second Student', 1)"
+            "INSERT INTO students(student_id, name, email, group_name, eligible) "
+            "VALUES (2, 'Second Student', 'second@university.example', 'DEMO', 1)"
         )
         self.connection.commit()
 
@@ -46,6 +48,11 @@ class LoanRequestTests(unittest.TestCase):
             request = transition_request(self.connection, request["request_id"], event)
             self.assertEqual(request["status"], expected)
 
+    def test_equipment_list_includes_category_and_responsible_assistant(self):
+        item = equipment_list(self.connection)[0]
+        self.assertEqual(item["category"], "Electronics")
+        self.assertEqual(item["responsible_assistant"], "Demo Lab Assistant")
+
     def test_only_one_active_request_for_same_student_and_item(self):
         self.request()
         with self.assertRaisesRegex(LoanError, "active request"):
@@ -65,17 +72,17 @@ class LoanRequestTests(unittest.TestCase):
             transition_request(self.connection, request["request_id"], "approve")
 
     def test_unavailable_email_is_queued_and_can_be_retried(self):
-        request = self.request(email=False)
-        status = self.connection.execute(
-            "SELECT status FROM notifications WHERE request_id = ?", (request["request_id"],)
+        self.request(email=False)
+        sent_at = self.connection.execute(
+            "SELECT sent_at FROM outbox ORDER BY id DESC LIMIT 1"
         ).fetchone()[0]
-        self.assertEqual(status, "Pending")
+        self.assertIsNone(sent_at)
         self.assertEqual(retry_pending_notifications(self.connection, email_available=False), 0)
         self.assertEqual(retry_pending_notifications(self.connection), 1)
-        status = self.connection.execute(
-            "SELECT status FROM notifications WHERE request_id = ?", (request["request_id"],)
+        sent_at = self.connection.execute(
+            "SELECT sent_at FROM outbox ORDER BY id DESC LIMIT 1"
         ).fetchone()[0]
-        self.assertEqual(status, "Sent")
+        self.assertIsNotNone(sent_at)
 
     def test_invalid_period_is_rejected(self):
         with self.assertRaisesRegex(LoanError, "must be after"):

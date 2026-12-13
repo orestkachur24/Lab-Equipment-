@@ -17,7 +17,7 @@ Requires Python 3.10 or newer. No third-party packages are required.
 python3 src/app.py
 ```
 
-The server listens on `http://127.0.0.1:8000`. It creates `equipment-loans.sqlite3` in the current directory and seeds a demo student and equipment item if the database is empty.
+The server listens on `http://127.0.0.1:8000`. It creates `equipment-loans.sqlite3` in the current directory and seeds a demo student, lab assistant, category, and equipment item if the database is empty.
 
 Create a request:
 
@@ -68,7 +68,7 @@ def _next_status(current, event):
 | # | In the models | In the code | Verdict | Decision |
 |---|---|---|---|---|
 | 1 | UC1 stores a request as Requested after checks. | `create_request` validates the student, period, duplicate active request, and item before inserting a Requested row. | Convergence | Keep the API checks aligned with BR-1 and BR-2. |
-| 2 | Student and EquipmentItem each have one-to-many LoanRequest associations. | `loan_requests` stores `student_id` and `item_id` foreign keys. | Convergence | Keep both foreign keys required. |
+| 2 | Student submits requests; LabAssistant maintains EquipmentItems; EquipmentCategory groups EquipmentItems. | `loan_requests.student_id` and `equipment_items.lab_assistant_id` / `category_id` store these associations. | Convergence | Keep each foreign key on the many side of its association. |
 | 3 | LoanRequest follows Requested, Approved, Rejected, Issued, Returned, and Cancelled transitions. | `_next_status` is the only function that selects a target state; `transition_request` checks approval guards. | Convergence | Keep state changes behind the transition function. |
 | 4 | Approval requires an eligible student and an available item. | The approval transaction rechecks eligibility and overlap with Approved or Issued requests. | Convergence | Recheck at approval because availability may change after submission. |
 | 5 | The architecture includes a University E-mail Service. | The code simulates delivery and stores unsent e-mails in a SQLite outbox. | Divergence | Accept for this lab: no university e-mail credentials are available; the adapter makes success and retry behavior observable without sending real mail. |

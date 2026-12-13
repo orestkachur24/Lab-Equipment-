@@ -17,8 +17,8 @@ This project was drafted with an AI assistant in this chat. The student should r
 |---|---|
 | **Tool** | OpenAI ChatGPT (Codex) |
 | **What I asked** | Derive the class diagram and ERD from the Lab 1 equipment-loan requirements. |
-| **What I accepted** | Student, EquipmentItem, and LoanRequest with one-to-many associations and foreign keys on the request table. I checked each association against its sentence in the model mapping. |
-| **What I rejected, and why** | I kept e-mail delivery out of the domain class diagram because it is an external service, not a loan-domain entity. |
+| **What I accepted** | Student, LabAssistant, EquipmentCategory, EquipmentItem, and LoanRequest with associations derived from the use case and typed columns in the ERD. I checked each association against its sentence in the model mapping. |
+| **What I rejected, and why** | I kept e-mail delivery out of the domain class diagram because it is an external service; the delivery queue is shown as a technical outbox table only. |
 
 ## Lab 3 — 2026-12-13
 

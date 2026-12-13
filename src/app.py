@@ -47,10 +47,23 @@ def initialize_database(connection: sqlite3.Connection, seed: bool = False) -> N
         CREATE TABLE IF NOT EXISTS students (
             student_id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            group_name TEXT NOT NULL,
             eligible INTEGER NOT NULL CHECK (eligible IN (0, 1))
+        );
+        CREATE TABLE IF NOT EXISTS lab_assistants (
+            lab_assistant_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS equipment_categories (
+            category_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE
         );
         CREATE TABLE IF NOT EXISTS equipment_items (
             item_id INTEGER PRIMARY KEY,
+            lab_assistant_id INTEGER NOT NULL REFERENCES lab_assistants(lab_assistant_id),
+            category_id INTEGER NOT NULL REFERENCES equipment_categories(category_id),
             name TEXT NOT NULL,
             description TEXT NOT NULL
         );
@@ -58,6 +71,7 @@ def initialize_database(connection: sqlite3.Connection, seed: bool = False) -> N
             request_id INTEGER PRIMARY KEY,
             student_id INTEGER NOT NULL REFERENCES students(student_id),
             item_id INTEGER NOT NULL REFERENCES equipment_items(item_id),
+            submitted_at TEXT NOT NULL,
             requested_from TEXT NOT NULL,
             requested_until TEXT NOT NULL,
             purpose TEXT NOT NULL,
@@ -68,22 +82,31 @@ def initialize_database(connection: sqlite3.Connection, seed: bool = False) -> N
         CREATE UNIQUE INDEX IF NOT EXISTS one_active_request_per_student_item
             ON loan_requests(student_id, item_id)
             WHERE status IN ('Requested', 'Approved', 'Issued');
-        CREATE TABLE IF NOT EXISTS notifications (
-            notification_id INTEGER PRIMARY KEY,
-            request_id INTEGER NOT NULL REFERENCES loan_requests(request_id),
+        CREATE TABLE IF NOT EXISTS outbox (
+            id INTEGER PRIMARY KEY,
             recipient TEXT NOT NULL,
             subject TEXT NOT NULL,
-            status TEXT NOT NULL CHECK (status IN ('Pending', 'Sent'))
+            created_at TEXT NOT NULL,
+            sent_at TEXT
         );
         """
     )
     if seed:
         connection.execute(
-            "INSERT OR IGNORE INTO students(student_id, name, eligible) VALUES (1, 'Demo Student', 1)"
+            "INSERT OR IGNORE INTO students(student_id, name, email, group_name, eligible) "
+            "VALUES (1, 'Demo Student', 'student@university.example', 'DEMO', 1)"
         )
         connection.execute(
-            "INSERT OR IGNORE INTO equipment_items(item_id, name, description) "
-            "VALUES (1, 'Microcontroller Kit', 'A board, USB cable, and sensor set')"
+            "INSERT OR IGNORE INTO lab_assistants(lab_assistant_id, name, email) "
+            "VALUES (1, 'Demo Lab Assistant', 'lab-assistant@university.example')"
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO equipment_categories(category_id, name) "
+            "VALUES (1, 'Electronics')"
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO equipment_items(item_id, lab_assistant_id, category_id, name, description) "
+            "VALUES (1, 1, 1, 'Microcontroller Kit', 'A board, USB cable, and sensor set')"
         )
     connection.commit()
 
@@ -148,28 +171,27 @@ def create_request(
             (student_id, item_id),
         ).fetchone():
             raise LoanError("Student already has an active request for this item")
-        if connection.execute(
-            "SELECT 1 FROM equipment_items WHERE item_id = ?", (item_id,)
-        ).fetchone() is None:
+        item = connection.execute(
+            "SELECT lab_assistants.email AS assistant_email FROM equipment_items "
+            "JOIN lab_assistants USING (lab_assistant_id) WHERE item_id = ?",
+            (item_id,),
+        ).fetchone()
+        if item is None:
             raise LoanError("Equipment item was not found", 404)
         if not _item_is_available(connection, item_id, start, end):
             raise LoanError("Equipment item is unavailable for the requested period")
 
         cursor = connection.execute(
-            "INSERT INTO loan_requests(student_id, item_id, requested_from, requested_until, purpose, status) "
-            "VALUES (?, ?, ?, ?, ?, 'Requested')",
+            "INSERT INTO loan_requests(student_id, item_id, submitted_at, requested_from, requested_until, purpose, status) "
+            "VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?, 'Requested')",
             (student_id, item_id, start, end, purpose),
         )
         request_id = cursor.lastrowid
         connection.execute(
-            "INSERT INTO notifications(request_id, recipient, subject, status) "
-            "VALUES (?, 'lab-assistant@university.example', ?, 'Pending')",
-            (request_id, f"Equipment loan request #{request_id}"),
+            "INSERT INTO outbox(recipient, subject, created_at, sent_at) "
+            "VALUES (?, ?, CURRENT_TIMESTAMP, CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)",
+            (item["assistant_email"], f"Equipment loan request #{request_id}", int(email_available)),
         )
-        if email_available:
-            connection.execute(
-                "UPDATE notifications SET status = 'Sent' WHERE request_id = ?", (request_id,)
-            )
         row = connection.execute(
             "SELECT * FROM loan_requests WHERE request_id = ?", (request_id,)
         ).fetchone()
@@ -228,7 +250,7 @@ def retry_pending_notifications(
     if not email_available:
         return 0
     cursor = connection.execute(
-        "UPDATE notifications SET status = 'Sent' WHERE status = 'Pending'"
+        "UPDATE outbox SET sent_at = CURRENT_TIMESTAMP WHERE sent_at IS NULL"
     )
     connection.commit()
     return cursor.rowcount
@@ -238,7 +260,11 @@ def equipment_list(connection: sqlite3.Connection) -> list[dict]:
     return [
         {key: row[key] for key in row.keys()}
         for row in connection.execute(
-            "SELECT item_id, name, description FROM equipment_items ORDER BY item_id"
+            "SELECT equipment_items.item_id, equipment_items.name, equipment_items.description, "
+            "equipment_categories.name AS category, lab_assistants.name AS responsible_assistant "
+            "FROM equipment_items "
+            "JOIN equipment_categories USING (category_id) "
+            "JOIN lab_assistants USING (lab_assistant_id) ORDER BY equipment_items.item_id"
         )
     ]
 

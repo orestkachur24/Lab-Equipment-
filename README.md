@@ -1,6 +1,6 @@
 # University Equipment Loan System
 
-The University Equipment Loan System helps students borrow equipment for coursework and lab projects. Students use it to find available equipment and submit loan requests, while lab assistants review requests and manage equipment availability. Today, requests are handled through messages and informal lists, so two students can request the same item and requesters may not know whether or when they can collect it. The system records each request and its status, checks availability before approval, and notifies the people involved by university e-mail.
+The University Equipment Loan System helps students borrow equipment for coursework and lab projects. Students browse equipment by category and submit loan requests, while lab assistants review requests and manage the items assigned to them. Today, requests are handled through messages and informal lists, so two students can request the same item and requesters may not know whether or when they can collect it. The system records each request and its status, checks availability before approval, and notifies the responsible lab assistant by university e-mail.
 
 | | |
 |---|---|

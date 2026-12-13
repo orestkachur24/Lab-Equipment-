@@ -23,7 +23,7 @@ Source: [use-case-diagram.puml](use-case-diagram.puml)
 
 **Main success scenario**
 
-1. Student selects an equipment item and specifies the period and study purpose.
+1. Student browses equipment by category, selects an item, and specifies the period and study purpose.
 2. System shows the item's description and availability for that period.
 3. Student submits the loan request.
 4. System checks that the student is eligible, has no active request for the same item, and that the item is available for the requested period.
@@ -37,4 +37,4 @@ Source: [use-case-diagram.puml](use-case-diagram.puml)
 - **4b.** The item is no longer available for the requested period: System explains that the period is unavailable. The use case continues at step 1.
 - **6a.** The University E-mail Service is unavailable: System keeps the request and queues the notification for retry. The use case continues at step 7.
 
-**Words used above.** An **active request** has status Requested, Approved, or Issued. A **requested period** starts on requestedFrom and ends before requestedUntil; requestedUntil is the first date the item can be borrowed again. **Eligible** means the student has an active university account and no borrowing restriction.
+**Words used above.** An **active request** has status Requested, Approved, or Issued. A **requested period** starts on requestedFrom and ends before requestedUntil; requestedUntil is the first date the item can be borrowed again. An **equipment category** groups similar items, and each item has one responsible lab assistant. **Eligible** means the student has an active university account and no borrowing restriction.
