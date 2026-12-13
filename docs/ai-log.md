@@ -43,6 +43,6 @@ This project was drafted with an AI assistant in this chat. The student should r
 | | |
 |---|---|
 | **Tool** | OpenAI ChatGPT (Codex) |
-| **What I asked** | Implement the main request use case and compare the code with the models. |
-| **What I accepted** | The SQLite-backed request flow, transactional approval guard, centralized state-transition function, and automated checks. I ran the checks and reviewed their results. |
-| **What I rejected, and why** | I did not send real e-mail because no university mail credentials are part of the project; the local adapter simulates delivery and the retry queue. |
+| **What I asked** | Build the Request Equipment vertical slice, test its state machine, and compare the code with Labs 1–4. |
+| **What I accepted** | The standard-library Python API, SQLite schema, guarded state transitions, notification outbox simulation, and tests for all 30 state-event pairs. The comparison found and repaired primary-key naming differences; an HTTP smoke check also exposed and fixed a conflict between the request handler's socket attribute and the database connection. |
+| **What I rejected, and why** | I did not represent simulated outbox updates as real e-mail delivery and did not add browser authentication; those integrations need university service credentials and are outside this local lab slice. |

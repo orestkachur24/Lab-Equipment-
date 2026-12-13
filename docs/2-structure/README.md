@@ -93,8 +93,8 @@ erDiagram
         integer student_id FK
         integer item_id FK
         text submitted_at
-        date requested_from
-        date requested_until
+        text requested_from
+        text requested_until
         text purpose
         text status
     }
@@ -108,6 +108,8 @@ erDiagram
 ```
 
 `outbox` is a technical table for simulated e-mail delivery and retry. It has no domain class behind it and no relationship to another table; `sent_at` is empty while a notification is waiting to be sent.
+
+SQLite stores the requested dates as ISO 8601 text, which sorts chronologically in this format; the application parses and validates them as dates.
 
 ## From the class diagram to the ERD
 

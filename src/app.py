@@ -45,32 +45,32 @@ def initialize_database(connection: sqlite3.Connection, seed: bool = False) -> N
     connection.executescript(
         """
         CREATE TABLE IF NOT EXISTS students (
-            student_id INTEGER PRIMARY KEY,
+            id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
             email TEXT NOT NULL UNIQUE,
             group_name TEXT NOT NULL,
             eligible INTEGER NOT NULL CHECK (eligible IN (0, 1))
         );
         CREATE TABLE IF NOT EXISTS lab_assistants (
-            lab_assistant_id INTEGER PRIMARY KEY,
+            id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
             email TEXT NOT NULL UNIQUE
         );
         CREATE TABLE IF NOT EXISTS equipment_categories (
-            category_id INTEGER PRIMARY KEY,
+            id INTEGER PRIMARY KEY,
             name TEXT NOT NULL UNIQUE
         );
         CREATE TABLE IF NOT EXISTS equipment_items (
-            item_id INTEGER PRIMARY KEY,
-            lab_assistant_id INTEGER NOT NULL REFERENCES lab_assistants(lab_assistant_id),
-            category_id INTEGER NOT NULL REFERENCES equipment_categories(category_id),
+            id INTEGER PRIMARY KEY,
+            lab_assistant_id INTEGER NOT NULL REFERENCES lab_assistants(id),
+            category_id INTEGER NOT NULL REFERENCES equipment_categories(id),
             name TEXT NOT NULL,
             description TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS loan_requests (
-            request_id INTEGER PRIMARY KEY,
-            student_id INTEGER NOT NULL REFERENCES students(student_id),
-            item_id INTEGER NOT NULL REFERENCES equipment_items(item_id),
+            id INTEGER PRIMARY KEY,
+            student_id INTEGER NOT NULL REFERENCES students(id),
+            item_id INTEGER NOT NULL REFERENCES equipment_items(id),
             submitted_at TEXT NOT NULL,
             requested_from TEXT NOT NULL,
             requested_until TEXT NOT NULL,
@@ -93,19 +93,19 @@ def initialize_database(connection: sqlite3.Connection, seed: bool = False) -> N
     )
     if seed:
         connection.execute(
-            "INSERT OR IGNORE INTO students(student_id, name, email, group_name, eligible) "
+            "INSERT OR IGNORE INTO students(id, name, email, group_name, eligible) "
             "VALUES (1, 'Demo Student', 'student@university.example', 'DEMO', 1)"
         )
         connection.execute(
-            "INSERT OR IGNORE INTO lab_assistants(lab_assistant_id, name, email) "
+            "INSERT OR IGNORE INTO lab_assistants(id, name, email) "
             "VALUES (1, 'Demo Lab Assistant', 'lab-assistant@university.example')"
         )
         connection.execute(
-            "INSERT OR IGNORE INTO equipment_categories(category_id, name) "
+            "INSERT OR IGNORE INTO equipment_categories(id, name) "
             "VALUES (1, 'Electronics')"
         )
         connection.execute(
-            "INSERT OR IGNORE INTO equipment_items(item_id, lab_assistant_id, category_id, name, description) "
+            "INSERT OR IGNORE INTO equipment_items(id, lab_assistant_id, category_id, name, description) "
             "VALUES (1, 1, 1, 'Microcontroller Kit', 'A board, USB cable, and sensor set')"
         )
     connection.commit()
@@ -134,7 +134,7 @@ def _item_is_available(
                AND requested_from < ? AND requested_until > ?"""
     args: list[object] = [item_id, end, start]
     if exclude_request_id is not None:
-        sql += " AND request_id != ?"
+        sql += " AND id != ?"
         args.append(exclude_request_id)
     return connection.execute(sql, args).fetchone() is None
 
@@ -159,7 +159,7 @@ def create_request(
     connection.execute("BEGIN IMMEDIATE")
     try:
         student = connection.execute(
-            "SELECT student_id, eligible FROM students WHERE student_id = ?", (student_id,)
+            "SELECT id, eligible FROM students WHERE id = ?", (student_id,)
         ).fetchone()
         if student is None:
             raise LoanError("Student was not found", 404)
@@ -173,7 +173,8 @@ def create_request(
             raise LoanError("Student already has an active request for this item")
         item = connection.execute(
             "SELECT lab_assistants.email AS assistant_email FROM equipment_items "
-            "JOIN lab_assistants USING (lab_assistant_id) WHERE item_id = ?",
+            "JOIN lab_assistants ON lab_assistants.id = equipment_items.lab_assistant_id "
+            "WHERE equipment_items.id = ?",
             (item_id,),
         ).fetchone()
         if item is None:
@@ -198,7 +199,7 @@ def create_request(
                 (outbox_cursor.lastrowid,),
             )
         row = connection.execute(
-            "SELECT * FROM loan_requests WHERE request_id = ?", (request_id,)
+            "SELECT * FROM loan_requests WHERE id = ?", (request_id,)
         ).fetchone()
         connection.commit()
         return _request_dict(row)
@@ -213,7 +214,7 @@ def transition_request(
     connection.execute("BEGIN IMMEDIATE")
     try:
         row = connection.execute(
-            "SELECT * FROM loan_requests WHERE request_id = ?", (request_id,)
+            "SELECT * FROM loan_requests WHERE id = ?", (request_id,)
         ).fetchone()
         if row is None:
             raise LoanError("Loan request was not found", 404)
@@ -221,7 +222,7 @@ def transition_request(
         current = row["status"]
         if current == "Requested" and event == "approve":
             student = connection.execute(
-                "SELECT eligible FROM students WHERE student_id = ?", (row["student_id"],)
+                "SELECT eligible FROM students WHERE id = ?", (row["student_id"],)
             ).fetchone()
             if not student["eligible"]:
                 raise LoanError("Student is no longer eligible to borrow equipment")
@@ -237,10 +238,10 @@ def transition_request(
         target = _next_status(current, event)
         if target != current:
             connection.execute(
-                "UPDATE loan_requests SET status = ? WHERE request_id = ?", (target, request_id)
+                "UPDATE loan_requests SET status = ? WHERE id = ?", (target, request_id)
             )
         updated = connection.execute(
-            "SELECT * FROM loan_requests WHERE request_id = ?", (request_id,)
+            "SELECT * FROM loan_requests WHERE id = ?", (request_id,)
         ).fetchone()
         connection.commit()
         return _request_dict(updated)
@@ -265,11 +266,12 @@ def equipment_list(connection: sqlite3.Connection) -> list[dict]:
     return [
         {key: row[key] for key in row.keys()}
         for row in connection.execute(
-            "SELECT equipment_items.item_id, equipment_items.name, equipment_items.description, "
+            "SELECT equipment_items.id, equipment_items.name, equipment_items.description, "
             "equipment_categories.name AS category, lab_assistants.name AS responsible_assistant "
             "FROM equipment_items "
-            "JOIN equipment_categories USING (category_id) "
-            "JOIN lab_assistants USING (lab_assistant_id) ORDER BY equipment_items.item_id"
+            "JOIN equipment_categories ON equipment_categories.id = equipment_items.category_id "
+            "JOIN lab_assistants ON lab_assistants.id = equipment_items.lab_assistant_id "
+            "ORDER BY equipment_items.id"
         )
     ]
 
@@ -279,11 +281,12 @@ def equipment_availability(
 ) -> dict:
     start, end = _parse_period({"requested_from": start, "requested_until": end})
     row = connection.execute(
-        "SELECT equipment_items.item_id, equipment_items.name, equipment_items.description, "
+        "SELECT equipment_items.id, equipment_items.name, equipment_items.description, "
         "equipment_categories.name AS category, lab_assistants.name AS responsible_assistant "
         "FROM equipment_items "
-        "JOIN equipment_categories USING (category_id) "
-        "JOIN lab_assistants USING (lab_assistant_id) WHERE equipment_items.item_id = ?",
+        "JOIN equipment_categories ON equipment_categories.id = equipment_items.category_id "
+        "JOIN lab_assistants ON lab_assistants.id = equipment_items.lab_assistant_id "
+        "WHERE equipment_items.id = ?",
         (item_id,),
     ).fetchone()
     if row is None:
@@ -294,7 +297,7 @@ def equipment_availability(
 
 
 class ApiHandler(BaseHTTPRequestHandler):
-    connection: sqlite3.Connection
+    db: sqlite3.Connection
     email_available = True
 
     def _send_json(self, status: int, value: object) -> None:
@@ -325,7 +328,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             query = parse_qs(parsed.query)
             try:
                 result = equipment_availability(
-                    self.connection,
+                    self.db,
                     int(availability_match.group(1)),
                     query.get("from", [""])[0],
                     query.get("until", [""])[0],
@@ -335,12 +338,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                 self._send_json(exc.status, {"error": str(exc)})
             return
         if path == "/equipment":
-            self._send_json(200, equipment_list(self.connection))
+            self._send_json(200, equipment_list(self.db))
             return
         match = re.fullmatch(r"/requests/(\d+)", path)
         if match:
-            row = self.connection.execute(
-                "SELECT * FROM loan_requests WHERE request_id = ?", (int(match.group(1)),)
+            row = self.db.execute(
+                "SELECT * FROM loan_requests WHERE id = ?", (int(match.group(1)),)
             ).fetchone()
             if row is None:
                 self._send_json(404, {"error": "Loan request was not found"})
@@ -353,17 +356,17 @@ class ApiHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/requests":
-                result = create_request(self.connection, self._read_json(), self.email_available)
+                result = create_request(self.db, self._read_json(), self.email_available)
                 self._send_json(201, result)
                 return
             if path == "/notifications/retry":
-                retried = retry_pending_notifications(self.connection, self.email_available)
+                retried = retry_pending_notifications(self.db, self.email_available)
                 self._send_json(200, {"sent": retried})
                 return
             match = re.fullmatch(r"/requests/(\d+)/(approve|reject|cancel|issue|return)", path)
             if match:
                 result = transition_request(
-                    self.connection, int(match.group(1)), match.group(2)
+                    self.db, int(match.group(1)), match.group(2)
                 )
                 self._send_json(200, result)
                 return
@@ -381,7 +384,7 @@ def main() -> None:
     connection.row_factory = sqlite3.Row
     initialize_database(connection, seed=True)
     handler = type("ConfiguredApiHandler", (ApiHandler,), {
-        "connection": connection,
+        "db": connection,
         "email_available": os.environ.get("SIMULATE_EMAIL_FAILURE") != "1",
     })
     server = HTTPServer(("127.0.0.1", 8000), handler)

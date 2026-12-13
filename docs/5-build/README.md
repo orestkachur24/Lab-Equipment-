@@ -7,7 +7,7 @@ The `Request Equipment` use case runs from an HTTP request through the Python AP
 | File | What it is | Model it follows |
 |---|---|---|
 | `src/app.py` | HTTP API, SQLite schema, loan-request rules, and loan state transitions | Labs 1–4: UC1, class diagram/ERD, state machine, and C4 containers |
-| `tests/test_app.py` | Automated checks for request creation, constraints, transitions, and notification retry | Lab 3: TC1, TC2 and the state-event table |
+| `tests/test_app.py` | Twelve automated checks for request creation, constraints, transitions, and notification retry | Labs 1 and 3: use-case extensions, main path, findings, and every state-event pair |
 
 ## How to run it
 
@@ -40,6 +40,8 @@ curl -i -X POST http://127.0.0.1:8000/requests \
 ```
 
 The success response is `201 Created` with a request whose status is `Requested`. A conflicting or invalid request returns `409 Conflict` or `400 Bad Request` with a reason.
+
+Run the same create request a second time for student 1 and item 1 to exercise extension 4a. It returns `409 Conflict` with `Student already has an active request for this item`. Retrieve a created request with `curl http://127.0.0.1:8000/requests/1`; it remains in SQLite after the server restarts.
 
 Run the automated checks:
 
@@ -79,12 +81,15 @@ def _next_status(current, event):
 
 | # | In the models | In the code | Verdict | Decision |
 |---|---|---|---|---|
-| 1 | UC1 stores a request as Requested after checks. | `create_request` validates the student, period, duplicate active request, and item before inserting a Requested row. | Convergence | Keep the API checks aligned with BR-1 and BR-2. |
-| 2 | UC1 steps 1–2 show categorized equipment and availability for a period. | `GET /equipment` lists categorized items; `GET /equipment/{item_id}/availability` returns item details and availability. | Convergence | Keep availability read-only and recheck it at submission. |
-| 3 | Student submits requests; LabAssistant maintains EquipmentItems; EquipmentCategory groups EquipmentItems. | `loan_requests.student_id` and `equipment_items.lab_assistant_id` / `category_id` store these associations. | Convergence | Keep each foreign key on the many side of its association. |
-| 4 | LoanRequest follows Requested, Approved, Rejected, Issued, Returned, and Cancelled transitions. | `_next_status` is the only function that selects a target state; `transition_request` checks approval guards. | Convergence | Keep state changes behind the transition function. |
-| 5 | Approval requires an eligible student and an available item. | The approval transaction rechecks eligibility and overlap with Approved or Issued requests. | Convergence | Recheck at approval because availability may change after submission. |
-| 6 | The architecture includes a University E-mail Service. | The code simulates delivery and stores unsent e-mails in a SQLite outbox. | Divergence | Accept for this lab: no university e-mail credentials are available; the adapter makes success and retry behavior observable without sending real mail. |
-| 7 | The models assume a signed-in student or assistant. | The local demo API uses seeded IDs and does not implement university authentication or role checks. | Absence | Accept for this lab: authentication is the UC1 precondition and is outside the single-use-case implementation scope. |
+| 1 | Lab 1 UC1 steps 1–5: browse equipment, check period availability, validate eligibility and active requests, then store a `Requested` loan. | `GET /equipment`, `GET /equipment/{id}/availability`, and `POST /requests` perform these actions; `create_request` stores the status in SQLite. | Convergence | Keep the API checks aligned with the use case and recheck availability inside the write transaction. |
+| 2 | UC1 extension 4a refuses an ineligible student or duplicate active request; extension 4b refuses an unavailable period. | `create_request` returns an error for each condition; the HTTP API answers `409 Conflict`. | Convergence | Keep each expected refusal as a readable error response rather than a server failure. |
+| 3 | Lab 2 ERD names each entity primary key `id`; its foreign keys are `student_id`, `item_id`, `lab_assistant_id`, and `category_id`. | The first schema used entity-specific primary-key names. It now uses `id` and explicit joins to those keys, matching the ERD. | Divergence, repaired | Fixed the code to follow the ERD; request and item responses now expose `id`. |
+| 4 | The original Lab 2 ERD used `date` for requested period columns; the domain attributes represent dates. | SQLite stores ISO dates as text; `_parse_period` parses and validates them with Python's date type. | Divergence, repaired | Changed the ERD column types to `text` and documented the SQLite representation; keep date semantics and validation in the domain/API. |
+| 5 | Lab 3 state machine and state-event table define six allowed transitions, two ignored repeats, and reject every other state-event pair. | `TRANSITIONS` and `_next_status` implement those outcomes. A test enumerates all 30 pairs; separate tests cover the approval guard and lifecycle. | Convergence | Keep the transition map as the single state decision point and run the full pair test. |
+| 6 | Lab 3 sequence shows `GET /equipment`, availability lookup, and `POST /requests` passing through Web App, API, and Database. | The API exposes these routes and performs the corresponding reads, checks, and request inserts in SQLite. | Convergence | Keep the route and query names connected to the sequence messages. |
+| 7 | Lab 4 C4 includes a Web App container used by students and lab assistants. | No browser interface is built; the user sends HTTP requests directly to the API with `curl`. | Absence | Accept for this vertical slice. The Web App remains future work, as required by the C4 model. |
+| 8 | The University E-mail Service is an external system in Labs 1, 3, and 4. | The API does not make an HTTPS request to that service; it writes an outbox record and the retry endpoint simulates delivery. | Divergence | Accept for this lab; a real adapter requires university service credentials and configuration. |
+| 9 | UC1's precondition says the student is signed in; the actors also include the Lab Assistant. | There is no sign-in, identity verification, or role authorization; demo IDs are accepted in requests. | Absence | Accept only for the local lab demonstration. Authentication and authorization are required before real use. |
+| 10 | The Lab 3 sequence focuses on the main `Request Equipment` use case. | The API also exposes `GET /requests/{id}`, state routes (`approve`, `reject`, `cancel`, `issue`, `return`), and `POST /notifications/retry`. | Divergence | Accept as support operations for checking stored requests, exercising the Lab 3 state machine, and Lab 1 extension 6a; they do not represent a built UI or complete workflows. |
 
-**What the comparison showed.** The data model, request checks, and lifecycle agree across the diagrams and implementation. Approval checks availability again, so a request that was valid when submitted cannot reserve an item that has since been approved for another student. E-mail delivery and university sign-in remain simulated or out of scope, as recorded above.
+**What the comparison showed.** The use-case checks, ERD relationships, and LoanRequest lifecycle agree with the implementation. The comparison repaired two mismatches: primary-key names in the code and the SQLite date representation in the ERD. The C4 Web App, real authentication, and real e-mail integration remain unbuilt and are explicit limits of this local vertical slice; the extra state and retry routes support the state machine and notification extension but do not make the system production-ready.
