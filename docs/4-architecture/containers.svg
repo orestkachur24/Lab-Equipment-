@@ -9,9 +9,9 @@
   <rect x="520" y="155" width="180" height="170" class="box container"/><text x="610" y="205" class="name">API</text><text x="610" y="231" class="kind">[Python / HTTP JSON]</text><text x="610" y="270" class="desc">Loan rules and state</text><text x="610" y="290" class="desc">transitions</text>
   <rect x="750" y="155" width="145" height="170" class="box db"/><text x="822" y="205" class="name">Database</text><text x="822" y="231" class="kind">[SQLite]</text><text x="822" y="270" class="desc">Students, items,</text><text x="822" y="290" class="desc">requests, outbox</text>
   <rect x="975" y="190" width="185" height="105" class="box ext"/><text x="1067" y="229" class="name">University E-mail</text><text x="1067" y="253" class="name">Service</text>
-  <path d="M200 165L290 220" class="line"/><text x="245" y="174" class="label">Uses</text>
-  <path d="M200 343L290 270" class="line"/><text x="245" y="325" class="label">Uses</text>
-  <path d="M470 240L520 240" class="line"/><text x="495" y="224" class="label">JSON/HTTP</text>
-  <path d="M700 240L750 240" class="line"/><text x="725" y="224" class="label">SQL</text>
-  <path d="M700 295L975 265" class="line"/><text x="840" y="300" class="label">HTTPS notifications</text>
+  <path d="M200 165L290 220" class="line"/><text x="245" y="174" class="label">Browses equipment and requests loans</text>
+  <path d="M200 343L290 270" class="line"/><text x="245" y="325" class="label">Reviews requests and records returns</text>
+  <path d="M470 240L520 240" class="line"/><text x="495" y="224" class="label">Calls · JSON/HTTP</text>
+  <path d="M700 240L750 240" class="line"/><text x="725" y="224" class="label">Reads and writes · SQL</text>
+  <path d="M700 295L975 265" class="line"/><text x="840" y="300" class="label">Sends notifications through · HTTPS</text>
 </svg>

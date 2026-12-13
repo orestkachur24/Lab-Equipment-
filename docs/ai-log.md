@@ -34,9 +34,9 @@ This project was drafted with an AI assistant in this chat. The student should r
 | | |
 |---|---|
 | **Tool** | OpenAI ChatGPT (Codex) |
-| **What I asked** | Adapt the C4 context and container model and write an architecture decision record for the availability rule. |
-| **What I accepted** | The browser, API, database, and university e-mail boundary, plus the decision to check availability in the API during approval. |
-| **What I rejected, and why** | I rejected checking availability only in the browser because stale browser data could allow conflicting approvals. |
+| **What I asked** | Adapt the C4 context and container model to the actors and participants from Labs 1–3, and write a technical decision record. |
+| **What I accepted** | The Web App, API, Database, and University E-mail Service with labeled relationships; the API owns eligibility, availability, and state-transition rules. The C4 model rendered in Structurizr's playground. |
+| **What I rejected, and why** | I rejected browser-only rules because stale data could allow conflicting approvals, and separate services because their deployment and coordination costs are not justified for this system. |
 
 ## Lab 5 — 2026-12-13
 

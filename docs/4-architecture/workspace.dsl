@@ -6,7 +6,7 @@ workspace "University Equipment Loan System" "Students request equipment loans, 
 
         loanSystem = softwareSystem "University Equipment Loan System" "Records and manages university equipment loans" {
             webApp = container "Web App" "Students request equipment; lab assistants review requests and record returns" "HTML, JavaScript" "Browser"
-            api = container "API" "Enforces eligibility, availability, and loan state rules" "Python / HTTP JSON"
+            api = container "API" "Enforces eligibility, availability, and loan state rules" "Python"
             database = container "Database" "Stores students, equipment, requests, and queued notifications" "SQLite" "Database"
         }
 
